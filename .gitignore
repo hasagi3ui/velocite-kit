@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+reports/
+data/synthetique.db
+data/*.csv
+.DS_Store
