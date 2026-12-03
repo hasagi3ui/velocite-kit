@@ -28,4 +28,72 @@ regles:
       LEFT JOIN clients c ON c.id_client = l.id_client
       WHERE c.id_client IS NULL
 
-  # --- Vos règles ci-dessous ---
+  - id: CLI_PRENOM_VIDE
+    table: clients
+    dimension: complétude
+    severite: majeur
+    description: Prénom du client absent ou vide
+    sql: SELECT COUNT(*) FROM clients WHERE prenom IS NULL OR TRIM(prenom) = ''
+
+  - id: CLI_EMAIL_DOUBLON
+    table: clients
+    dimension: unicité
+    severite: majeur
+    description: Adresse email en doublon (insensible à la casse et aux espaces)
+    sql: SELECT COUNT(*) FROM (SELECT LOWER(TRIM(email)) FROM clients WHERE email IS NOT NULL AND TRIM(email) <> '' GROUP BY LOWER(TRIM(email)) HAVING COUNT(*) > 1) d
+
+  - id: CLI_EMAIL_INVALIDE
+    table: clients
+    dimension: validité
+    severite: majeur
+    description: Email sans structure minimale x@y.z
+    sql: SELECT COUNT(*) FROM clients WHERE email IS NOT NULL AND TRIM(email) <> '' AND TRIM(email) NOT LIKE '_%@_%._%'
+
+  - id: CLI_DATE_INSC_FORMAT
+    table: clients
+    dimension: conformité
+    severite: majeur
+    description: Date d'inscription ne respectant pas le format AAAA-MM-JJ
+    sql: SELECT COUNT(*) FROM clients WHERE date_inscription NOT LIKE '____-__-__'
+
+  - id: CLI_DDN_INVRAISEMBLABLE
+    table: clients
+    dimension: validité
+    severite: majeur
+    description: Date de naissance invraisemblable (avant 1900 ou après 2010)
+    sql: SELECT COUNT(*) FROM clients WHERE date_naissance < '1900-01-01' OR date_naissance > '2010-12-31'
+
+  - id: VELO_TYPE_HORS_REF
+    table: velos
+    dimension: conformité
+    severite: majeur
+    description: Type de vélo hors référentiel officiel (classique, electrique, cargo)
+    sql: SELECT COUNT(*) FROM velos WHERE type_velo NOT IN ('classique', 'electrique', 'cargo')
+
+  - id: VELO_SERIE_DOUBLON
+    table: velos
+    dimension: unicité
+    severite: bloquant
+    description: Numéro de série de vélo attribué à plusieurs vélos
+    sql: SELECT COUNT(*) FROM (SELECT numero_serie FROM velos GROUP BY numero_serie HAVING COUNT(*) > 1) d
+
+  - id: LOC_DATES_INCOHERENTES
+    table: locations
+    dimension: cohérence
+    severite: bloquant
+    description: Location dont la date de fin est antérieure à la date de début
+    sql: SELECT COUNT(*) FROM locations WHERE date_fin IS NOT NULL AND date_fin < date_debut
+
+  - id: LOC_MONTANT_ABERRANT
+    table: locations
+    dimension: validité
+    severite: majeur
+    description: Montant de location négatif ou supérieur à 500 euros
+    sql: SELECT COUNT(*) FROM locations WHERE montant < 0 OR montant > 500
+
+  - id: CLI_AGENCE_ORPHELIN
+    table: clients
+    dimension: intégrité
+    severite: bloquant
+    description: Client rattaché à une agence inexistante
+    sql: SELECT COUNT(*) FROM clients c LEFT JOIN agences a ON a.id_agence = c.id_agence WHERE a.id_agence IS NULL
